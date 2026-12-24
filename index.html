@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <title></title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#14131A">
+  <link rel="icon" href="icon.svg">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preload" href="fonts/marcellus.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/ysabeau-office.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+
+<!-- Texts come from data/*.json: data-text fills the text, data-label fills the accessible name. -->
+<body data-screen="opening">
+
+  <!-- One night, one horizon and one sun, shared by all the screens -->
+  <div class="sky"></div>
+  <div class="water"></div>
+  <div class="horizon"><i id="countdown"></i></div>
+  <button id="sun" data-label="sun">
+    <svg viewBox="0 0 240 118">
+      <clipPath id="above-horizon"><path d="M-300-400h840v518h-840z"/></clipPath>
+      <g clip-path="url(#above-horizon)"><g id="sun-body">
+        <circle cx="120" r="60"/>
+        <g id="eyes"><path class="eye"/><path class="eye"/></g>
+      </g></g>
+      <path class="ripple" stroke-width="5"/><path class="ripple" stroke-width="4"/><path class="ripple" stroke-width="3"/>
+    </svg>
+  </button>
+
+  <main id="home" class="screen">
+    <header>
+      <img class="wordmark" src="wordmark.svg" alt="MIRAGE">
+      <p class="arabic-name" lang="ar" dir="rtl" data-text="arabicName"></p>
+      <h1 class="tagline" data-text="tagline"></h1>
+    </header>
+    <button class="icon-button fullscreen" data-action="fullscreen" data-label="fullscreen">
+      <svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>
+    </button>
+    <div class="controls">
+      <button class="team-list" id="team-list" data-action="teams" data-label="editTeams"></button>
+      <button class="slab primary" data-action="play" data-text="play"></button>
+      <nav>
+        <button class="link" data-action="rules" data-text="rules"></button>
+        <button class="link" data-action="settings" data-text="settings"></button>
+      </nav>
+    </div>
+    <footer>
+      <svg viewBox="0 0 64 28"><path d="M32 14C24 3 6 3 6 14s18 11 26 0s26-11 26 0s-18 11-26 0z"/><path class="light" pathLength="100" d="M32 14C24 3 6 3 6 14s18 11 26 0s26-11 26 0s-18 11-26 0z"/></svg>
+      <span id="made-by"></span>
+    </footer>
+  </main>
+
+  <section id="teams" class="screen page">
+    <header><button class="icon-button" data-action="back" data-label="back"><svg class="turns" viewBox="0 0 24 24"><path d="M15 5l-7 7l7 7"/></svg></button><h2 data-text="teams"></h2></header>
+    <div class="tabs" id="team-tabs"></div>
+    <div class="editors" id="team-editors"></div>
+  </section>
+
+  <section id="settings" class="screen page">
+    <header><button class="icon-button" data-action="back" data-label="back"><svg class="turns" viewBox="0 0 24 24"><path d="M15 5l-7 7l7 7"/></svg></button><h2 data-text="settings"></h2></header>
+    <div class="settings-list">
+      <!-- These three are chosen before a game, so they are hidden during one -->
+      <div class="before-game"><div data-choice="teamCount"></div></div>
+      <div class="before-game"><div data-choice="drawings"></div></div>
+      <div class="before-game"><div data-choice="level"></div></div>
+      <div data-choice="speed"></div>
+      <div data-choice="language"></div>
+      <label class="switch"><span data-text="sound"></span><input type="checkbox" id="sound"></label>
+      <button class="link" data-action="forget" data-text="forget"></button>
+      <p id="forgotten" role="status"></p>
+    </div>
+  </section>
+
+  <section id="rules" class="screen rules">
+    <header><button class="icon-button" data-action="back" data-label="back"><svg class="turns" viewBox="0 0 24 24"><path d="M15 5l-7 7l7 7"/></svg></button><h2 data-text="rules"></h2></header>
+    <svg id="demo" preserveAspectRatio="xMidYMax meet" aria-hidden="true"></svg>
+    <p id="demo-points" class="points" aria-hidden="true"><b></b><span data-text="points"></span></p>
+    <div id="rules-text">
+      <ol id="rule-list"></ol>
+      <div data-choice="speed"></div>
+      <div id="keys"><h3 data-text="keyboard"></h3><ul id="key-list"></ul></div>
+    </div>
+  </section>
+
+  <section id="game" class="screen">
+    <p id="progress"></p>
+    <button class="icon-button" id="pause-button" data-action="pause" data-label="pause"><svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg></button>
+    <svg id="drawing" preserveAspectRatio="xMidYMax meet" aria-hidden="true"></svg>
+    <svg id="reflection" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+      <filter id="trembling" x="-5%" y="-5%" width="110%" height="110%">
+        <feTurbulence type="fractalNoise" baseFrequency=".008 .09" numOctaves="1"/>
+        <feDisplacementMap in="SourceGraphic" scale="3"/>
+      </filter>
+      <g filter="url(#trembling)"></g>
+    </svg>
+    <p id="points" class="points"><b></b><span data-text="points"></span></p>
+    <p id="speech" aria-live="polite"></p>
+    <button class="link" id="show-answer" data-action="continue" data-text="showAnswer"></button>
+    <div id="answer">
+      <div class="answer-text">
+        <h2 id="answer-word"></h2>
+        <p id="answer-others"></p>
+        <p id="answer-fact"></p>
+      </div>
+      <!-- Wrong is always on the left and Right on the right, like the arrow keys -->
+      <div class="judge" dir="ltr">
+        <button class="slab" data-action="wrong"><span data-text="wrong"></span></button>
+        <button class="slab light" data-action="right"><span data-text="right"></span></button>
+      </div>
+      <button class="slab primary" data-action="continue" id="next" data-text="next"></button>
+    </div>
+    <!-- The team buttons follow the keyboard, so they never turn either -->
+    <div id="team-buttons" dir="ltr"></div>
+    <div id="pause">
+      <button class="slab primary" data-action="resume" data-text="resume"></button>
+      <button class="link" data-action="rules" data-text="rules"></button>
+      <button class="link" data-action="settings" data-text="settings"></button>
+      <button class="link fullscreen" data-action="fullscreen" data-text="fullscreen"></button>
+      <button class="link" data-action="home" data-text="home"></button>
+    </div>
+  </section>
+
+  <section id="result" class="screen">
+    <h2 id="winner"></h2>
+    <div id="medal"></div>
+    <div class="outcome">
+      <ul id="scores" dir="ltr"></ul>
+      <p id="match-fact"></p>
+      <ul id="gallery" data-label="gallery"></ul>
+      <div class="again">
+        <button class="slab primary" data-action="play" data-text="playAgain"></button>
+        <button class="link" data-action="home" data-text="home"></button>
+      </div>
+    </div>
+  </section>
+</body>
+</html>

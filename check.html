@@ -1,0 +1,56 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Drawing check</title>
+<style>
+  body { font: 16px system-ui; margin: 16px; color: #1f2a44; }
+  #errors { white-space: pre-line; color: #b3261e; }
+  .drawing { margin: 0 0 20px; }
+  .steps { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+  svg { width: 100%; background: #fff; border: 1px solid #ccc; }
+  path { fill: none; stroke: #1f2a44; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+</style>
+<h1 id="summary">Checking…</h1>
+<p id="errors"></p>
+<div id="sheet"></div>
+<script type="module">
+  const EXPECTED = { animals: 50, home: 40, food: 30, transport: 25, nature: 20, morocco: 20, body: 15 };
+  const load = name => fetch(`data/${name}.json`, { cache: "no-store" }).then(r => r.json());
+  const [drawings, en, fr, ar] = await Promise.all(["drawings", "en", "fr", "ar"].map(load));
+  const languages = { en, fr, ar };
+  const errors = [], report = (id, problem) => errors.push(`${id}: ${problem}`);
+  const steps = d => d.lines.map((_, i) =>
+    `<svg viewBox="0 0 300 260">${d.lines.slice(0, i + 1).map(p => `<path d="${p}"/>`).join("")}</svg>`).join("");
+
+  sheet.innerHTML = drawings.map(d =>
+    `<div class="drawing" id="d-${d.id}"><b>${d.id}</b> ${Object.values(languages).map(l => `· <bdi>${l.drawings[d.id]?.answer}</bdi>`).join(" ")}
+     <div class="steps">${steps(d)}</div></div>`).join("");
+
+  for (const [category, count] of Object.entries(EXPECTED)) {
+    const found = drawings.filter(d => d.category === category).length;
+    if (found !== count) report(category, `${found} drawings instead of ${count}`);
+  }
+  if (new Set(drawings.map(d => d.id)).size !== drawings.length) report("ids", "some are repeated");
+
+  for (const d of drawings) {
+    if (d.lines.length !== 6) report(d.id, `${d.lines.length} lines instead of 6`);
+    if (![1, 2, 3].includes(d.level)) report(d.id, "level must be 1, 2 or 3");
+    document.querySelectorAll(`#d-${d.id} svg:last-child path`).forEach((path, i) => {
+      const box = path.getBBox();
+      if (path.getTotalLength() < 15) report(d.id, `line ${i + 1} is broken or too short`);
+      if (box.x < 4 || box.y < 4 || box.x + box.width > 296 || box.y + box.height > 256)
+        report(d.id, `line ${i + 1} leaves the page`);
+    });
+    for (const [name, texts] of Object.entries(languages)) {
+      const t = texts.drawings[d.id];
+      if (!t?.answer || !t.fact || t.guesses?.length !== 2) { report(d.id, `text missing in ${name}`); continue; }
+      const word = t.answer.toLowerCase().split(" ").at(-1);
+      if (t.guesses.some(g => g.toLowerCase().includes(word))) report(d.id, `a guess gives the answer away in ${name}`);
+      if (t.fact.length > 110) report(d.id, `fact too long in ${name}`);
+    }
+  }
+  const allKeys = new Set(Object.values(languages).flatMap(texts => Object.keys(texts.ui)));
+  for (const [name, texts] of Object.entries(languages))
+    for (const key of allKeys) if (!texts.ui[key]) report(`ui (${name})`, `"${key}" is missing`);
+  summary.textContent = errors.length ? `${errors.length} problems` : `All ${drawings.length} drawings are correct`;
+  document.getElementById("errors").textContent = errors.join("\n");
+</script>

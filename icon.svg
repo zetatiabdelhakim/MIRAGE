@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="MIRAGE">
+  <rect width="240" height="240" fill="#14131A"/>
+  <path d="M52 119a68 68 0 0 1 136 0z" fill="#C98A5E"/>
+  <g stroke="#F2ECE0" stroke-linecap="round">
+    <path d="M56 136h128" stroke-width="7"/>
+    <path d="M65 156h110" stroke-width="6"/>
+    <path d="M82 175h76" stroke-width="5"/>
+  </g>
+</svg>

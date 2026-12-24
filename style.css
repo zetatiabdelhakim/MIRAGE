@@ -1,0 +1,567 @@
+/* MIRAGE: one night, one horizon, one sun. Everything is placed from --horizon. */
+
+@font-face { font-family: "Marcellus"; src: url("fonts/marcellus.woff2") format("woff2"); font-display: block; }
+@font-face { font-family: "Forum Figures"; src: url("fonts/forum-figures.woff2") format("woff2"); font-display: block; unicode-range: U+30-39; }
+@font-face { font-family: "Ysabeau Office"; src: url("fonts/ysabeau-office.woff2") format("woff2"); font-weight: 300 700; font-display: block; }
+@font-face { font-family: "El Messiri"; src: url("fonts/el-messiri.woff2") format("woff2"); font-weight: 400 700; font-display: block;
+  unicode-range: U+0600-06FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC; }
+
+:root {
+  --night: #14131A;
+  --ivory: #F2ECE0;
+  --copper: #C98A5E;
+  --deep: #0D0C11;
+  --dim: rgb(242 236 224 / .64);
+  --hair: rgb(242 236 224 / .2);
+  --display: "Forum Figures", "Marcellus", "El Messiri", serif;
+  --quiet: "Ysabeau Office", "El Messiri", sans-serif;
+  --turn: 1; /* the reading direction: 1 or -1 */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  font-size: 16px;
+}
+[dir="rtl"] { --turn: -1; }
+
+/* Soft, dusty enamels, each with the ink that reads best on it. They only fill the round emblems. */
+[data-color="ivory"] { --enamel: #CBC3B3; --edge: #837C70; --ink: #14131A; }
+[data-color="champagne"] { --enamel: #AD9C79; --edge: #6D614A; --ink: #14131A; }
+[data-color="oxblood"] { --enamel: #774A4C; --edge: #462B2D; --ink: #F2ECE0; }
+[data-color="emerald"] { --enamel: #486A57; --edge: #2A3F33; --ink: #F2ECE0; }
+[data-color="sapphire"] { --enamel: #4A5C80; --edge: #2B364C; --ink: #F2ECE0; }
+[data-color="smoke"] { --enamel: #5F616B; --edge: #383A41; --ink: #F2ECE0; }
+[data-color="plum"] { --enamel: #6B5069; --edge: #3F2F3E; --ink: #F2ECE0; }
+[data-color="petrol"] { --enamel: #3F636E; --edge: #253B42; --ink: #F2ECE0; }
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+body {
+  position: fixed; inset: 0;
+  background: var(--night); color: var(--ivory);
+  font-family: var(--quiet); font-weight: 450; line-height: 1.35; font-synthesis: none;
+  -webkit-tap-highlight-color: transparent;
+}
+[lang="ar"], [lang="ar"] body { line-height: 1.65; font-weight: 400; }
+button, input { font: inherit; color: inherit; line-height: inherit; }
+button { background: none; border: 0; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+button:disabled { cursor: default; }
+h1, h2 { font-family: var(--display); font-weight: 400; }
+:focus-visible { outline: 2px solid var(--copper); outline-offset: 4px; border-radius: 4px; }
+
+/* ---------- The world ---------- */
+
+.sky, .water, .horizon, #sun { position: absolute; transition: 900ms cubic-bezier(.6, 0, .2, 1); }
+.sky { inset: 0 0 auto; height: var(--horizon); transition-property: height;
+  background: linear-gradient(var(--deep), var(--night) 45%, #201B21 88%, #2B2224); }
+/* The last drawing feels bigger: the sky is a little warmer. */
+.sky::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent, #3A2420 80%, #5A3626); opacity: 0; transition: opacity 3s; }
+[data-last] .sky::after { opacity: .8; }
+.water { inset: var(--horizon) 0 0; transition-property: inset; background: linear-gradient(#1B181F, #100F14 60%, var(--deep)); }
+.horizon { inset: var(--horizon) 0 auto; height: 1.5px; transition-property: inset; background: rgb(242 236 224 / .35); }
+#countdown { position: absolute; inset: -1px 0; background: var(--copper); transform: scaleX(0); }
+
+#sun {
+  top: var(--horizon); inset-inline-start: var(--sun-x); width: var(--sun-size); aspect-ratio: 240 / 118;
+  margin-inline-start: calc(var(--sun-size) / -2); transform: translateY(-100%);
+  transition-property: top, width, margin, inset;
+}
+#sun svg { display: block; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+#sun circle { fill: var(--copper); }
+.eye { fill: var(--night); }
+.eye.closed { fill: none; stroke: var(--night); stroke-width: 3; stroke-linecap: round; }
+#eyes { transform-box: fill-box; transform-origin: center; animation: blink 6.5s infinite; }
+#eyes:has(.closed) { animation: none; }
+.ripple { stroke: var(--ivory); stroke-linecap: round; fill: none; transition: opacity 200ms; }
+/* It is nervous for the first time: its eyes jump from side to side. */
+[data-last]:not([data-paused]):is([data-phase="play"], [data-phase="last-chance"]) #eyes { animation: worry 2.6s infinite; }
+@keyframes worry { 0%, 30%, 100% { transform: none; } 34%, 48% { transform: translateX(-5px); } 52%, 70% { transform: translateX(5px); } 74%, 82% { transform: translateX(-3px); } 86% { transform: scaleY(.1); } }
+@keyframes blink { 0%, 96%, 100% { transform: none; } 98% { transform: scaleY(.1); } }
+
+/* ---------- Screens ---------- */
+
+.screen {
+  position: absolute; inset: 0; visibility: hidden; opacity: 0; pointer-events: none; /* a screen that is leaving never catches a tap */
+  transform: translateX(calc(28px * var(--turn))); transition: opacity 350ms, transform 500ms, visibility 0s 350ms;
+}
+#home { transform: translateX(calc(-28px * var(--turn))); }
+[data-screen="home"] #home, [data-screen="teams"] #teams, [data-screen="settings"] #settings, [data-screen="rules"] #rules, [data-screen="game"] #game, [data-screen="result"] #result {
+  visibility: visible; opacity: 1; pointer-events: auto; transform: none; transition-delay: 0s;
+}
+#game, [data-screen="game"] #game { transform: none; }
+/* The sun is behind Home, and must feel the finger. */
+[data-screen="home"] #home { pointer-events: none; }
+[data-screen="home"] #home :is(.controls, .fullscreen) { pointer-events: auto; }
+
+.icon-button { width: 3rem; height: 3rem; padding: .75rem; }
+.icon-button svg { display: block; width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+[dir="rtl"] .turns { transform: scaleX(-1); }
+.link { min-height: 44px; padding: 0 .75rem; color: var(--dim); font-size: 1.05rem; }
+.link:disabled { opacity: .45; }
+
+/* A slab and an emblem have a thickness, and sink under the finger. */
+.slab, .team .emblem { box-shadow: 0 4px 0 var(--edge); background: var(--enamel); color: var(--ink); transition: transform 90ms, box-shadow 90ms, background 700ms; }
+.slab:active, .team:active .emblem, .team.pressed .emblem { transform: translateY(3px); box-shadow: 0 1px 0 var(--edge); }
+.slab { --enamel: #25222B; --edge: #0A090D; --ink: var(--ivory); border-radius: 5px; min-height: 3.4rem; padding: 0 1.4rem; font-family: var(--display); font-size: 1.35rem; }
+.slab.primary { --enamel: var(--copper); --edge: #7E5135; --ink: var(--night); }
+.slab.light { --enamel: var(--ivory); --edge: #A89F8D; --ink: var(--night); }
+
+.emblem { display: block; width: 100%; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+.emblem circle { stroke-width: 1; opacity: .4; }
+.medal { display: block; border-radius: 50%; background: var(--enamel); color: var(--ink); }
+
+/* A choice is a word on its own small horizon. */
+.choice { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.choice > span { color: var(--dim); }
+.choice > div { display: flex; gap: .25rem; }
+.choice label { position: relative; min-width: 44px; min-height: 44px; padding: 0 .5rem; display: grid; place-items: center; cursor: pointer; color: var(--dim); font-size: 1.1rem; white-space: nowrap; }
+.choice input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.choice label:has(:checked) { color: var(--ivory); }
+.choice label::after { content: ""; position: absolute; inset: auto .5rem 5px; height: 2px; background: var(--copper); transform: scaleX(0); transition: transform 250ms; }
+.choice label:has(:checked)::after { transform: none; }
+.choice label:has(:focus-visible) { outline: 2px solid var(--copper); outline-offset: -2px; border-radius: 4px; }
+
+/* ---------- Home ---------- */
+
+[data-screen="opening"], [data-screen="home"] { --horizon: min(45dvh, 100dvh - 312px); --sun-x: 50%; --sun-size: min(80vw, 42dvh); }
+#home header { position: absolute; inset: calc(var(--safe-top) + 4.2dvh) 0 auto; text-align: center; }
+.wordmark { display: block; width: min(62vw, 34dvh); margin-inline: auto; }
+.arabic-name { display: none; font-family: "El Messiri"; }
+[lang="ar"] .arabic-name { display: block; font-size: 1.6rem; line-height: 1.5; }
+.tagline { margin-top: .8rem; padding-inline: 1rem; text-wrap: balance; font-size: clamp(1rem, 4.4vw, 1.4rem); }
+[lang="ar"] .tagline { margin-top: 0; }
+#home .fullscreen { position: absolute; top: 12px; inset-inline-end: 12px; color: var(--dim); }
+@media not ((hover: hover) and (pointer: fine)) { .fullscreen, #keys { display: none !important; } }
+
+.controls {
+  position: absolute; inset: calc(var(--horizon) + var(--sun-size) * .17 + 4px) 0 calc(var(--safe-bottom) + 40px); padding-inline: max(20px, 50vw - 13.75rem);
+  display: flex; flex-direction: column; justify-content: space-evenly; overflow-y: auto; scrollbar-width: none;
+}
+.controls > * { flex: none; }
+.controls nav { display: flex; justify-content: center; gap: 1rem; }
+.team-list { display: flex; justify-content: center; gap: 12px; border-radius: 4px; }
+.team-badge { flex: 0 1 96px; min-width: 0; display: grid; justify-items: center; gap: 4px; }
+.team-badge .emblem { width: clamp(48px, 8.4dvh, 72px); border-radius: 50%; background: var(--enamel); color: var(--ink); }
+.team-badge span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+footer { position: absolute; inset: auto 0 calc(var(--safe-bottom) + 10px); display: flex; align-items: center; justify-content: center; gap: .6rem; color: #9C978F; font-size: .95rem; }
+footer svg { width: 2.25rem; fill: none; stroke: #77737A; stroke-width: 1.4; }
+footer .light { stroke: var(--ivory); stroke-dasharray: 9 91; stroke-linecap: round; animation: travel 7s linear infinite; }
+@keyframes travel { to { stroke-dashoffset: -100; } }
+
+/* ---------- Teams and Settings ---------- */
+
+[data-screen="teams"], [data-screen="settings"] { --horizon: calc(var(--safe-top) + 84px); --sun-x: calc(100% - 64px); --sun-size: 128px; }
+.page { padding: calc(var(--horizon) + 32px) max(20px, 50vw - 13.75rem) calc(var(--safe-bottom) + 20px); overflow-y: auto; }
+:is(.page, .rules) header { position: absolute; inset: calc(var(--safe-top) + 22px) 8px auto; display: flex; align-items: center; gap: 4px; }
+:is(.page, .rules) h2 { font-size: 1.9rem; }
+
+.tabs { display: flex; justify-content: center; gap: 18px; margin-block-end: 18px; }
+.tabs button { width: 3rem; border-radius: 50%; background: var(--enamel); color: var(--ink); opacity: .5; }
+.tabs [aria-pressed="true"] { opacity: 1; outline: 1.5px solid var(--copper); outline-offset: 4px; }
+.editor { display: none; }
+.editor.edited { display: grid; gap: 18px; }
+.seal { display: none; }
+.editor input[type="text"] {
+  width: 100%; height: 56px; background: none; border: 0; border-bottom: 1.5px solid var(--hair); border-radius: 0;
+  font-family: var(--display); font-size: 1.7rem; text-align: center;
+}
+.editor input[type="text"]:focus { outline: none; border-color: var(--copper); }
+.editor input::placeholder { color: var(--ivory); opacity: 1; }
+.options { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; justify-items: center; }
+.options label { position: relative; width: 3.5rem; border-radius: 50%; cursor: pointer; }
+.options input { position: absolute; inset: 0; opacity: 0; cursor: inherit; }
+.options label:has(:checked) { outline: 1.5px solid var(--copper); outline-offset: 4px; }
+.options label:has(:focus-visible) { outline-width: 3px; }
+.options label:has(:disabled) { opacity: .3; cursor: default; }
+.color-option { width: 2.75rem !important; height: 2.75rem; }
+.color-option i { display: block; height: 100%; border-radius: 50%; background: var(--enamel); border: 1px solid var(--hair); }
+
+.settings-list { display: grid; gap: 14px; }
+[data-paused] .before-game { display: none; }
+.settings-list .choice { display: grid; gap: 0; justify-items: start; }
+.settings-list .choice > div { flex-wrap: wrap; margin-inline-start: -.5rem; }
+.settings-list .link { justify-self: start; padding: 0; text-align: start; text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 1px; text-decoration-color: var(--hair); }
+.switch { display: flex; align-items: center; justify-content: space-between; min-height: 44px; color: var(--dim); cursor: pointer; }
+.switch input { appearance: none; width: 3.25rem; height: 1.75rem; border: 1.5px solid var(--hair); border-radius: 1rem; cursor: pointer; }
+.switch input::before { content: ""; display: block; width: 1.2rem; height: 1.2rem; margin: .18rem; border-radius: 50%; background: var(--dim); transition: transform 250ms; }
+.switch input:checked::before { background: var(--copper); transform: translateX(calc(1.5rem * var(--turn))); }
+
+/* ---------- Rules: the snail above the horizon, the words under it ---------- */
+
+[data-screen="rules"] { --horizon: 42dvh; --sun-size: min(44vw, 25dvh); --sun-x: calc(24px + var(--sun-size) / 4); --points-x: calc(var(--sun-x) + var(--sun-size) / 4 + 14px); --demo-start: 47%; }
+#demo { position: absolute; top: calc(var(--safe-top) + 76px); inset-inline: var(--demo-start) 24px; width: calc(100% - var(--demo-start) - 24px); height: calc(var(--horizon) - var(--safe-top) - 76px); }
+#rules-text { position: absolute; inset: calc(var(--horizon) + var(--sun-size) * .17 + 14px) 0 0; padding: 18px max(20px, 50vw - 13.75rem) calc(var(--safe-bottom) + 28px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--hair) transparent;
+  -webkit-mask: linear-gradient(transparent, #000 18px); mask: linear-gradient(transparent, #000 18px); }
+#rule-list, #key-list, #scores, #gallery { list-style: none; }
+#rule-list { display: grid; gap: 1.35rem; font-size: 1.25rem; line-height: 1.3; }
+#rule-list:lang(ar) { line-height: 1.6; }
+#rule-list li { display: grid; grid-template-columns: 2.4rem 1fr; gap: 1rem; align-items: center; text-wrap: pretty; }
+#rule-list svg { width: 2.4rem; fill: none; stroke: var(--copper); stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+#rules .choice { display: block; margin-top: 2.2rem; }
+#rules .choice > span, #keys h3 { font: 400 1.35rem var(--display); color: var(--ivory); }
+#rules .choice > div { display: grid; gap: 0; margin: .4rem -.5rem 0; }
+#rules .choice label { grid-template-columns: 6.5rem 1fr; justify-items: start; gap: .5rem; padding-block: 4px 9px; line-height: 1.25; white-space: normal; }
+#rules .choice small { font-size: 1rem; }
+#keys { margin-top: 2.2rem; }
+#key-list { display: flex; flex-wrap: wrap; gap: .8rem 1.8rem; margin-top: .8rem; color: var(--dim); }
+#key-list li { display: flex; align-items: center; gap: .6rem; }
+#key-list .emblem { width: 2.2rem; border-radius: 50%; background: var(--enamel); color: var(--ink); }
+#key-list kbd { color: var(--ivory); }
+
+/* ---------- Game: upright phone and tablet ---------- */
+
+[data-screen="game"] {
+  --top: calc(var(--safe-top) + 50px);
+  --bottom: calc(var(--safe-bottom) + 16px);
+  --side: 16px;
+  --buttons: clamp(96px, 19dvh, 190px);
+  --shore: 54px; /* the water between the horizon and the buttons */
+  --horizon: calc(100dvh - var(--bottom) - var(--buttons) - var(--shore));
+  --sun-size: min(42vw, 23dvh);
+  --sun-x: calc(var(--side) + var(--sun-size) / 4);
+  --float: calc(var(--sun-size) / 2 + 12px); /* the drawing floats over the sun, like a real mirage */
+  --drawing-start: var(--side);
+  --points-x: calc(var(--sun-x) + var(--sun-size) / 4 + 18px);
+}
+[data-screen="game"][data-teams="4"] { --buttons: max(188px, 27dvh); }
+
+#game { user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+#game > * { position: absolute; }
+#progress { top: calc(var(--top) - 38px); inset-inline-start: 20px; color: var(--dim); font-size: 1.1rem; }
+#pause-button { top: calc(var(--top) - 50px); inset-inline-end: 6px; color: var(--dim); }
+
+#drawing, #reflection { pointer-events: none; height: calc(var(--horizon) - var(--top) - var(--float)); inset-inline: var(--drawing-start) var(--side); width: calc(100% - var(--drawing-start) - var(--side)); overflow: visible; }
+#drawing { top: var(--top); transition: height 700ms, top 700ms; }
+/* The same drawing, upside down and flattened by the water, touching the horizon */
+#reflection {
+  top: calc(var(--top) + var(--float)); opacity: .2; transform: scaleY(-.42); transform-origin: bottom;
+  -webkit-mask: linear-gradient(transparent 25%, #000); mask: linear-gradient(transparent 25%, #000); transition: opacity 500ms;
+}
+.art path { fill: none; stroke: var(--ivory); stroke-width: var(--line); stroke-linecap: round; stroke-linejoin: round; }
+.art .copper { stroke: var(--copper); }
+.tip { r: calc(var(--line) * .9px); fill: #FFFDF7; opacity: 0; filter: drop-shadow(0 0 3px #F2ECE0); }
+
+/* One small movement when the drawing comes alive: a word in drawings.json, with a direction for "slide". */
+.art { transform-box: fill-box; transform-origin: 50% 100%; }
+.art.alive { animation: 1s cubic-bezier(.45, 0, .3, 1); }
+.alive[data-move~="slide"] { animation-name: slide; }
+.alive[data-move~="sway"] { animation-name: sway; }
+.alive[data-move~="roll"] { animation-name: roll; }
+.alive[data-move~="breathe"] { animation-name: breathe; }
+.alive[data-move~="open"] { animation-name: open; }
+.alive[data-move~="turn"] { animation-name: turn; transform-origin: center; }
+[data-move~="left"] { --way: -14px, 0; }
+[data-move~="right"] { --way: 14px, 0; }
+[data-move~="up"] { --way: 0, -16px; }
+@keyframes slide { 45% { transform: translate(var(--way)); } }
+@keyframes sway { 28% { transform: rotate(-3deg); } 66% { transform: rotate(2.4deg); } }
+@keyframes roll { 45% { transform: translateX(18px) rotate(-1.5deg); } }
+@keyframes breathe { 45% { transform: scale(1.025, 1.05); } }
+@keyframes open { 25% { transform: scaleX(.88); } 62% { transform: scaleX(1.05); } }
+@keyframes turn { 45% { transform: rotate(9deg); } }
+
+/* The number stands on the horizon, next to the sun. */
+.points { position: absolute; top: var(--horizon); inset-inline-start: var(--points-x); display: grid; justify-items: center; transition: top 900ms cubic-bezier(.6, 0, .2, 1); }
+.points b { position: absolute; bottom: 100%; font: 400 calc(var(--sun-size) * .44)/.74 var(--display); }
+.points span { margin-top: 7px; color: var(--dim); font-size: 1rem; }
+
+#speech {
+  bottom: calc(100dvh - var(--horizon) + 10px); inset-inline: calc(var(--points-x) + var(--sun-size) * .42) var(--side);
+  font-family: var(--display); font-size: clamp(1.15rem, 5vw, 1.8rem); line-height: 1.2; color: var(--copper);
+}
+#speech:lang(ar) { line-height: 1.5; }
+#speech[data-kind="prompt"] { color: var(--ivory); }
+#show-answer { top: calc(var(--horizon) + 5px); inset-inline-end: 6px; opacity: 0; visibility: hidden; color: var(--ivory); }
+[data-phase="pressed"] #show-answer, [data-phase="last-chance"] #show-answer { opacity: 1; visibility: visible; }
+
+#team-buttons { inset: auto var(--side) var(--bottom); height: var(--buttons); display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 14px 10px; }
+[data-teams="4"] #team-buttons { grid-template: 1fr 1fr / 1fr 1fr; grid-auto-flow: row; gap: 6px 10px; }
+/* A team is its round emblem with its points beside it. All the space around it feels the finger too. */
+.team {
+  min-width: 0; padding: 4px; perspective: 300px; border-radius: 12px; transition: opacity 400ms;
+  display: grid; grid-template: auto auto / auto auto; place-content: center; align-items: center; justify-items: center; gap: 10px 16px;
+}
+.team .emblem { width: clamp(50px, 9dvh, 84px); border-radius: 50%; }
+.team .score { font-size: clamp(2rem, 5.6dvh, 3.2rem); font-weight: 500; line-height: 1; font-variant-numeric: tabular-nums lining-nums; }
+.team .name { grid-row: 2; grid-column: 1 / -1; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1.1rem; color: var(--dim); }
+/* With 4 teams there is no room for the name under the emblem: it goes under the points. */
+[data-teams="4"] .team .emblem { grid-row: 1 / 3; }
+[data-teams="4"] .team { gap: 2px 16px; justify-items: start; }
+[data-teams="4"] .team .name { grid-area: 2 / 2; }
+.team.pressed .emblem { outline: 2px solid var(--ivory); outline-offset: 5px; }
+.team.burned .emblem { --edge: #7E5135; background: var(--copper); color: var(--night); }
+[data-phase="pressed"] .team:not(.pressed), [data-phase="reveal"] .team:not(.pressed), .team.out { opacity: .35; }
+kbd { min-width: 1.7em; padding: 0 .4em; border: 1px solid currentColor; border-radius: 4px; font: 500 1rem/1.6 var(--quiet); text-align: center; opacity: .8; }
+
+/* ---------- Answer ---------- */
+
+[data-screen="game"][data-phase="answer"], [data-screen="game"][data-phase="judged"] {
+  --buttons: 56px; --shore: 0px; --horizon: 46dvh; --sun-size: min(34vw, 19dvh); --float: calc(var(--sun-size) * .62 + 8px);
+}
+#answer { inset: var(--horizon) 20px calc(var(--bottom) + var(--buttons)); padding-block: 14px 20px; display: none; flex-direction: column; justify-content: space-between; text-align: center; }
+[data-phase="answer"] #answer, [data-phase="judged"] #answer { display: flex; animation: appear 600ms 250ms both; }
+@keyframes appear { from { opacity: 0; } }
+.answer-text { margin-block: auto; }
+#answer-word { font-size: clamp(1.9rem, 9vw, 3rem); line-height: 1.15; }
+#answer-word:lang(ar) { line-height: 1.45; }
+#answer-others { color: var(--dim); font-size: 1.1rem; }
+#answer-others bdi { font-family: var(--quiet); }
+#answer-fact { margin-top: .5rem; font-size: clamp(1.05rem, 4.6vw, 1.4rem); text-wrap: balance; }
+.judge { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.judge .slab { display: flex; align-items: center; justify-content: center; gap: .7rem; padding: 0 .5rem; }
+#next, [data-phase="judged"] .judge { display: none; }
+[data-phase="judged"] #next { display: block; }
+[data-phase="answer"] :is(#reflection, #points span), [data-phase="judged"] :is(#reflection, #points span) { opacity: 0; }
+[data-phase="answer"] #team-buttons, [data-phase="judged"] #team-buttons { grid-template: 1fr / none; grid-auto-flow: column; gap: 8px; }
+[data-phase="answer"] .team, [data-phase="judged"] .team { grid-template: auto / auto auto; padding: 4px; gap: 14px; pointer-events: none; }
+[data-phase="answer"] .team .emblem, [data-phase="judged"] .team .emblem { width: 34px; }
+[data-phase="answer"] .team .score, [data-phase="judged"] .team .score { font-size: 1.7rem; }
+[data-phase="answer"] .team .name, [data-phase="judged"] .team .name { display: none; }
+
+/* ---------- Pause ---------- */
+
+#pause { inset: calc(var(--horizon) + var(--sun-size) * .17) 0 0; padding: 10px max(20px, 50vw - 10.6rem); display: none; flex-direction: column; justify-content: center; gap: 6px; }
+[data-paused] #pause { display: flex; }
+[data-screen="game"][data-paused] { --horizon: 40dvh; --sun-x: 50%; --sun-size: min(72vw, 38dvh); }
+/* Nobody studies the drawing during a pause. */
+[data-paused] #game > :not(#pause) { opacity: 0; visibility: hidden; transition: none; }
+
+/* ---------- Result: the winner takes the place of the sun ---------- */
+
+[data-screen="result"] { --horizon: 37dvh; --sun-size: 24dvh; --sun-x: 88%; --medal: min(36vw, 21dvh); }
+#result > * { position: absolute; }
+#winner { inset: auto 16px calc(100dvh - var(--horizon) + var(--medal) + 18px); text-align: center; font-size: clamp(1.9rem, 9vw, 3rem); line-height: 1.15; overflow-wrap: anywhere; }
+#winner:lang(ar) { line-height: 1.45; }
+/* It stands on the horizon, like a seal. */
+#medal { top: calc(var(--horizon) - var(--medal)); left: calc(50% - var(--medal) / 2); width: var(--medal); }
+[data-screen="result"] #medal { animation: rise 1300ms 500ms cubic-bezier(.3, 0, .2, 1) both; }
+@keyframes rise { from { transform: translateY(24%); opacity: 0; } }
+.outcome { inset: var(--horizon) 0 0; padding: calc(var(--sun-size) * .17 + 8px) max(20px, 50vw - 13.75rem) calc(var(--safe-bottom) + 6px); display: flex; flex-direction: column; gap: 14px; }
+#scores { display: flex; justify-content: space-evenly; gap: 8px; }
+#scores li { display: grid; grid-template-columns: auto auto; align-items: center; justify-content: center; justify-items: center; gap: 2px 7px; min-width: 0; }
+#scores .medal { width: clamp(28px, 9vw, 44px); }
+#scores b { font-size: clamp(1.4rem, 7vw, 2rem); font-weight: 500; line-height: 1; }
+#scores .name { grid-column: 1 / -1; max-width: 5.5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dim); }
+#match-fact { text-align: center; text-wrap: balance; font-size: clamp(1.1rem, 4.6vw, 1.4rem); }
+#gallery { flex: 1; min-height: 0; max-height: 17rem; margin-block: auto; display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 10px 12px; }
+#gallery li { min-height: 0; }
+#gallery svg { display: block; width: 100%; height: 100%; fill: none; stroke: var(--ivory); stroke-width: 1px; stroke-linecap: round; stroke-linejoin: round; opacity: .85; overflow: visible; }
+#gallery path { vector-effect: non-scaling-stroke; }
+.again { display: grid; gap: 4px; }
+
+/* Three teams side by side: the emblem leaves room for a score of two digits. */
+@media (orientation: portrait) {
+  [data-teams="3"] .team { column-gap: clamp(8px, 2.4vw, 16px); }
+  [data-teams="3"] .team .emblem { width: clamp(40px, 13vw, 84px); }
+  [data-teams="3"] .team .score { font-size: clamp(1.8rem, 9vw, 3.2rem); }
+  [data-teams="3"]:is([data-phase="answer"], [data-phase="judged"]) .team .emblem { width: 34px; }
+  [data-teams="3"]:is([data-phase="answer"], [data-phase="judged"]) .team .score { font-size: 1.7rem; }
+}
+
+@media (orientation: portrait) and (max-height: 620px) {
+  [data-screen="result"] { --horizon: 33dvh; --medal: 17dvh; }
+  #gallery { gap: 6px 10px; }
+  .outcome { gap: 10px; }
+  [data-screen="game"]:is([data-phase="answer"], [data-phase="judged"]) { --horizon: 38dvh; --buttons: 50px; }
+  [data-phase="answer"] #answer, [data-phase="judged"] #answer { padding-block: 6px 10px; }
+  #answer-word { font-size: 1.7rem; }
+  #answer-word:lang(ar) { line-height: 1.35; }
+  #answer-others { font-size: 1rem; line-height: 1.3; }
+  #answer-fact { margin-top: .2rem; font-size: 1rem; line-height: 1.3; }
+  #answer-fact:lang(ar) { line-height: 1.45; }
+}
+
+/* ---------- Upright tablet ---------- */
+
+@media (orientation: portrait) and (min-width: 700px) {
+  :root { font-size: 21px; }
+}
+
+/* ---------- Phone on its side ---------- */
+
+@media (orientation: landscape) and (max-height: 559px) {
+  [data-screen="opening"], [data-screen="home"] { --horizon: 62dvh; --sun-x: 25%; --sun-size: 62dvh; }
+  #home header { top: calc(var(--safe-top) + 7dvh); inset-inline: 0 50%; }
+  .wordmark { width: 34vw; }
+  .tagline { font-size: 1.05rem; }
+  [lang="ar"] .arabic-name { font-size: 1.25rem; }
+  .controls { inset: 8px 0 36px; inset-inline-start: 50%; padding-inline: 8px 24px; }
+  .team-badge .emblem { width: 56px; }
+  footer { bottom: 6px; }
+
+  [data-screen="teams"], [data-screen="settings"] { --horizon: 62px; --sun-size: 92px; }
+  .page { padding-inline: max(24px, 50vw - 330px); }
+  :is(.page, .rules) header { top: 8px; }
+
+  [data-screen="rules"] { --horizon: 74dvh; --sun-size: 40dvh; --sun-x: calc(28px + var(--sun-size) / 4); --demo-start: 24%; }
+  #demo { inset-inline-end: 53%; width: 23%; }
+  #rules-text { inset: 0; inset-inline-start: 50%; padding: 24px; background: var(--night); }
+
+  [data-screen="result"] { --horizon: 62dvh; --sun-size: 44dvh; --sun-x: 40%; --medal: 32dvh; }
+  #winner { inset-inline: 16px calc(50% + 8px); font-size: 1.7rem; }
+  #medal { left: auto; inset-inline-start: calc(25% - var(--medal) / 2); }
+  .outcome { inset: 0; inset-inline-start: 50%; padding: 12px 24px 6px; gap: 8px; background: var(--night); }
+  #scores .name { display: none; }
+  #scores .medal { width: 32px; }
+  #scores b { font-size: 1.6rem; }
+  #gallery { --columns: 8 !important; gap: 6px 10px; }
+  .again { grid-template-columns: 1fr auto; }
+  .again .slab { min-height: 3rem; padding: 0 .5rem; font-size: 1.2rem; white-space: nowrap; }
+  .editor.edited { grid-template-columns: 1fr 1fr; gap: 16px 32px; }
+  .editor input[type="text"] { grid-column: 1 / -1; }
+
+  /* The drawing is in the middle, the teams are tall areas under the thumbs. */
+  [data-screen="game"], [data-screen="game"][data-teams="4"] {
+    --top: calc(var(--safe-top) + 12px); --bottom: 14px; --column: 18vw; --side: calc(var(--column) + 28px + env(safe-area-inset-left, 0px));
+    --horizon: calc(100dvh - 58px); --sun-size: 40dvh; --float: 0px;
+    --drawing-start: calc(var(--side) + var(--sun-size) / 2 + 12px); --points-x: var(--sun-x);
+  }
+  #progress { top: 12px; inset-inline-start: var(--side); }
+  #pause-button { top: 0; inset-inline: calc(var(--side) + 62px) auto; }
+  #points { transform: translateX(calc(-50% * var(--turn))); }
+  #points b { bottom: calc(var(--sun-size) / 2 + 12px); }
+  #points span { display: none; }
+  #speech { inset-inline: calc(var(--side) + var(--sun-size) / 2 + 12px) var(--side); bottom: auto; top: calc(var(--horizon) + 9px); font-size: 1.15rem; }
+  #speech:lang(ar) { font-size: 1.1rem; line-height: 1.4; }
+  #speech[data-kind="prompt"] { inset-inline-end: calc(var(--side) + 136px); font-size: 1.05rem; }
+  #show-answer { inset-inline-end: calc(var(--side) - 12px); top: calc(var(--horizon) + 7px); }
+  #team-buttons, [data-teams="4"] #team-buttons { inset: 14px calc(14px + env(safe-area-inset-right, 0px)) 20px calc(14px + env(safe-area-inset-left, 0px)); height: auto; pointer-events: none;
+    grid-template: 1fr 1fr / var(--column) 1fr var(--column); grid-auto-flow: column; }
+  .team, [data-phase] .team { pointer-events: auto; grid-template: auto auto / auto auto; gap: 8px 10px; }
+  .team .name, [data-phase] .team .name { display: block; }
+  .team .emblem, [data-phase] .team .emblem { grid-row: auto; width: 50px; }
+  [data-teams="4"] .team { justify-items: center; }
+  [data-teams="4"] .team .emblem { grid-row: auto; }
+  [data-teams="4"] .team .name { grid-area: 2 / 1 / auto / -1; }
+  .team:first-child { grid-area: 1 / 1 / span 2; }
+  .team:last-child { grid-area: 1 / 3 / span 2; }
+  [data-teams="3"] .team:nth-child(2) { grid-area: 1 / 3; }
+  [data-teams="3"] .team:nth-child(3) { grid-area: 2 / 3; }
+  [data-teams="4"] .team:nth-child(1) { grid-area: 1 / 1; }
+  [data-teams="4"] .team:nth-child(2) { grid-area: 2 / 1; }
+  [data-teams="4"] .team:nth-child(3) { grid-area: 1 / 3; }
+  [data-teams="4"] .team:nth-child(4) { grid-area: 2 / 3; }
+
+  [data-screen="game"]:is([data-phase="answer"], [data-phase="judged"]) { --horizon: 44dvh; --sun-size: 30dvh; --float: 0px; --drawing-start: calc(var(--side) + 94px); }
+  [data-phase="answer"] #team-buttons, [data-phase="judged"] #team-buttons { grid-template: 1fr 1fr / var(--column) 1fr var(--column); }
+  #answer { inset: var(--horizon) var(--side) 0; padding-block: 6px 18px; }
+  [data-phase="judged"] #speech { inset-block: auto 0; inset-inline: var(--side) calc(50% + 8px); height: 78px; display: grid; align-content: center; }
+  #next { width: calc(50% - 8px); align-self: end; }
+  #answer-word { font-size: 1.6rem; }
+  #answer-others { font-size: 1rem; }
+  #answer-fact { margin-top: 2px; font-size: 1.05rem; line-height: 1.25; }
+  #answer-fact:lang(ar) { line-height: 1.45; }
+  .judge .slab, #next { min-height: 46px; }
+
+  [data-screen="game"][data-paused] { --horizon: 62dvh; --sun-x: 27%; --sun-size: 62dvh; }
+  #pause { inset: 0; inset-inline-start: 52%; padding: 16px 40px; }
+}
+
+/* ---------- Computer and TV: read from 3 meters away ---------- */
+
+@media (min-width: 900px) and (min-height: 560px) {
+  :root { font-size: max(13.5px, 2.2dvh); }
+
+  [data-screen="opening"], [data-screen="home"] { --horizon: 52dvh; --sun-x: 71%; --sun-size: min(56vw, 84dvh); }
+  #home header { inset: 13dvh 0 auto; inset-inline-start: 6vw; text-align: start; }
+  .wordmark { width: 34vw; margin-inline: 0; }
+  [lang="ar"] .arabic-name { font-size: 2.6rem; }
+  .tagline { margin-top: 1.2rem; padding: 0; font-size: 1.6rem; }
+  .controls { inset: calc(var(--horizon) + 4dvh) 6vw 9dvh; padding: 0; justify-content: center; align-items: start; overflow: visible; }
+  .controls .team-list { gap: 1.8rem; }
+  .choice label { min-height: 2.6rem; font-size: 1.3rem; }
+  /* Play continues the reflection of the sun, on the same axis: 71vw. */
+  .controls .primary, .controls nav { position: absolute; inset-inline-start: 54vw; width: 22vw; }
+  .controls .primary { bottom: 5.4rem; min-height: 4.4rem; font-size: 2rem; }
+  .controls nav { bottom: 1rem; }
+  .team-badge { flex: 0 0 6.4rem; font-size: 1.25rem; gap: .5rem; }
+  .team-badge .emblem { width: 6rem; }
+  footer { inset: auto 6vw 3dvh; justify-content: start; }
+
+  [data-screen="teams"], [data-screen="settings"] { --horizon: 20dvh; --sun-x: calc(100% - 7vw); --sun-size: 26dvh; }
+  .page header { inset: calc(20dvh - 4.4rem) 4vw auto; }
+  .rules header { inset: 3dvh 4vw auto; }
+  :is(.page, .rules) h2 { font-size: 2.6rem; }
+  .page { padding: calc(20dvh + 3rem) 6vw 2rem; }
+  /* Every team is edited side by side */
+  .tabs { display: none; }
+  .editors { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 22rem); justify-content: center; gap: 3vw; }
+  .editor, .editor.edited { display: grid; gap: 1.4rem; justify-items: center; }
+  .seal { display: block; width: 6.4rem; border-radius: 50%; background: var(--enamel); color: var(--ink); }
+  .options label { width: 3.2rem; }
+  .color-option { width: 2.4rem !important; height: 2.4rem; }
+  .settings-list { width: min(100%, 58rem); margin-inline: auto; grid-template-columns: 1fr 1fr; gap: 1.6rem 5rem; font-size: 1.25rem; }
+
+  /* The rules in two rows, read from left to right, then the speeds and the keys */
+  [data-screen="rules"] { --horizon: 35dvh; --sun-size: min(38dvh, 30vw); --sun-x: calc(20vw + var(--sun-size) / 4); --points-x: calc(var(--sun-x) + var(--sun-size) / 4 + 2vw); --demo-start: 50%; }
+  #demo { top: 5dvh; inset-inline-end: 14vw; width: 36vw; height: calc(var(--horizon) - 5dvh); }
+  #rules-text { inset-block-start: calc(var(--horizon) + 5.4dvh); padding: 1.2rem 6vw .6rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem 5vw; align-content: space-evenly; }
+  #rule-list { grid-column: 1 / -1; grid-template-columns: repeat(3, 1fr); gap: 1rem 4vw; font-size: 1.35rem; line-height: 1.25; }
+  #rule-list:lang(ar) { line-height: 1.4; }
+  #rule-list li { align-items: start; }
+  #rules .choice, #keys { margin: 0; }
+  #rules .choice label { min-height: 1.9rem; padding-block: 0 4px; font-size: 1.2rem; }
+  #rules .choice small { font-size: 1.15rem; }
+  #key-list { font-size: 1.2rem; gap: .6rem 2rem; }
+
+  /* The winner on the left; everything that happened on the water */
+  [data-screen="result"] { --horizon: 50dvh; --sun-size: 42dvh; --sun-x: 80%; --medal: 34dvh; }
+  #winner { inset: auto 26vw calc(100dvh - var(--horizon) + 9dvh); inset-inline-start: calc(9vw + var(--medal) + 4vw); font-size: 4rem; text-align: start; }
+  #medal { left: auto; inset-inline-start: 9vw; }
+  .outcome { padding: 3.4dvh 6vw 3dvh; display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) 22vw; gap: 2.2dvh 5vw; align-items: center; }
+  #scores { justify-content: start; gap: 3vw; }
+  #scores li { column-gap: .9rem; }
+  #scores .medal { width: 3.6rem; }
+  #scores b { font-size: 3rem; }
+  #scores .name { max-width: 9rem; font-size: 1.2rem; }
+  #gallery { grid-row: 2 / 4; height: 100%; max-height: none; --columns: 12 !important; }
+  #gallery svg { stroke-width: 1.5px; }
+  #match-fact { grid-area: 2 / 2; text-align: start; font-size: 1.5rem; }
+  .again { grid-area: 3 / 2; }
+  .again .slab { min-height: 4.4rem; font-size: 1.8rem; }
+
+  /* The sun has its own side; the drawing stands on the horizon and takes the rest. */
+  [data-screen="game"], [data-screen="game"][data-teams="4"] {
+    --top: 4dvh; --bottom: 3dvh; --side: 5vw; --buttons: max(13dvh, 88px); --shore: 8.6dvh; --float: 0px;
+    --sun-size: min(48dvh, 32vw); --sun-x: calc(4vw + var(--sun-size) / 4);
+    --drawing-start: 31vw; --points-x: calc(var(--sun-x) + var(--sun-size) / 4 + 2.2vw);
+  }
+  #progress { top: 3dvh; inset-inline-start: 4vw; font-size: 1.5rem; }
+  #pause-button { top: 2dvh; inset-inline-end: 2vw; }
+  .points b { font-size: calc(var(--sun-size) * .4); }
+  .points span { font-size: 1.1rem; }
+  #speech { inset-inline: 4vw auto; width: 28vw; font-size: 1.75rem;
+    bottom: calc(100dvh - var(--horizon) + max(var(--sun-top, 0) * var(--sun-size), var(--sun-size) * .3) + 1.2rem); }
+  #show-answer { inset-inline-end: 4vw; font-size: 1.25rem; }
+  #team-buttons, [data-teams="4"] #team-buttons { inset-inline: 4vw; grid-template: 1fr / none; grid-auto-flow: column; gap: 1.6vw; }
+  /* The points, then the name, beside the emblem */
+  .team, [data-teams] .team { grid-template: auto auto / auto auto; gap: 0 1.3rem; justify-items: start; }
+  .team .emblem { grid-row: 1 / 3; width: 5.6rem; }
+  .team .score { font-size: 3.4rem; }
+  .team .name { grid-area: 2 / 2; font-size: 1.4rem; }
+
+  [data-screen="game"]:is([data-phase="answer"], [data-phase="judged"]) { --horizon: 56dvh; --buttons: 9dvh; --float: 0px; --sun-size: min(42dvh, 28vw); }
+  #answer, [data-phase="answer"] #answer, [data-phase="judged"] #answer { inset-inline: 4vw; padding-block: 4.5rem 1.6rem; flex-direction: row; align-items: center; gap: 4vw; text-align: start; }
+  .answer-text { flex: 1; margin: 0; }
+  #answer-word { font-size: 3.2rem; }
+  #answer-others { font-size: 1.4rem; }
+  #answer-fact { font-size: 1.4rem; text-wrap: pretty; }
+  #answer-word:lang(ar) { line-height: 1.35; }
+  #answer-fact:lang(ar) { line-height: 1.5; }
+  .judge, #next { flex: none; width: 32vw; }
+  .judge { gap: 1.4vw; }
+  .judge .slab, #next { min-height: 4.6rem; font-size: 1.7rem; }
+  [data-phase="answer"] .team, [data-phase="judged"] .team { grid-template: auto auto / auto auto; gap: 0 1rem; }
+  [data-phase="answer"] #team-buttons, [data-phase="judged"] #team-buttons { gap: 1.6vw; }
+  [data-phase="answer"] .team .name, [data-phase="judged"] .team .name { display: block; }
+  [data-phase="answer"] .team .emblem, [data-phase="judged"] .team .emblem { width: 3.8rem; }
+  [data-phase="answer"] .team .score, [data-phase="judged"] .team .score { font-size: 2.3rem; }
+  [data-phase="answer"] .team .name, [data-phase="judged"] .team .name { font-size: 1.1rem; }
+
+  [data-screen="game"][data-paused] { --horizon: 44dvh; --sun-size: min(56vw, 70dvh); --sun-x: 50%; }
+  .link { font-size: 1.25rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { transition-duration: 1ms !important; animation: none !important; }
+}
