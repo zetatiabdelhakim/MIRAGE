@@ -13,7 +13,7 @@
 <p id="errors"></p>
 <div id="sheet"></div>
 <script type="module">
-  const EXPECTED = { animals: 50, home: 40, food: 30, transport: 25, nature: 20, morocco: 20, body: 15 };
+  const EXPECTED = { animals: 85, home: 84, food: 49, transport: 38, nature: 32, morocco: 32, body: 27, music: 11, sport: 12, places: 18, science: 12 };
   const load = name => fetch(`data/${name}.json`, { cache: "no-store" }).then(r => r.json());
   const [drawings, en, fr, ar] = await Promise.all(["drawings", "en", "fr", "ar"].map(load));
   const languages = { en, fr, ar };
